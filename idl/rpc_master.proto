@@ -35,6 +35,12 @@ enum Event {
   EVENT_GET_WIREGUARD_RUNTIME_INFO = 26;
   EVENT_RESTART_WIREGUARD = 27;
   EVENT_UPGRADE_FRPP = 28;
+  // Cloudflare DO multiplexing: stream-log + PTY collapsed onto the single agent
+  // WebSocket (no separate PushStreamLog / PTYConnect streams). See docs/cf/02.
+  EVENT_STREAM_LOG_DATA = 29;
+  EVENT_PTY_DATA = 30;
+  EVENT_PTY_RESIZE = 31;
+  EVENT_PTY_DONE = 32;
 }
 
 message ServerBase {

@@ -165,6 +165,11 @@ const (
 	GRPC Scheme = "grpc"
 	WS   Scheme = "ws"
 	WSS  Scheme = "wss"
+	// DOWS/DOWSS: Cloudflare Durable Object WebSocket transport (control plane).
+	// The agent speaks framed protobuf ClientMessage/ServerMessage (JSON) directly to
+	// a DO at /agent/connect, instead of gRPC-over-WS. See docs/cf/02 §9.
+	DOWS  Scheme = "dows"
+	DOWSS Scheme = "dowss"
 )
 
 func GetRPCConnInfo(cfg Config) ConnInfo {

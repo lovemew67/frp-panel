@@ -1,0 +1,57 @@
+{
+  // frp-panel Master on Cloudflare Workers.
+  // Docs: ../docs/cf/01-architecture-and-migration-plan.md §8
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "frp-panel-master",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-01",
+  // nodejs_compat: needed by jose / bcryptjs polyfills.
+  "compatibility_flags": ["nodejs_compat"],
+
+  "observability": { "enabled": true },
+
+  // Static frontend: the existing Next.js static export (www/out), served by the
+  // ASSETS binding with SPA fallback. The Worker delegates non-API paths to it
+  // (see src/index.ts). Build it with `pnpm --dir ../www build` first.
+  "assets": {
+    "directory": "../www/out",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+
+  // D1 — replaces GORM/sqlite. Run `wrangler d1 create frp-panel`, paste the id.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "frp-panel",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Durable Object — one instance per connected agent, holds the control WebSocket.
+  "durable_objects": {
+    "bindings": [{ "name": "AGENT_HUB", "class_name": "AgentHub" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AgentHub"] }],
+
+  // Daily proxy-stats rollup (replaces gocron "0 0 3 * * *").
+  "triggers": { "crons": ["0 3 * * *"] },
+
+  // Non-secret config. APP_GLOBAL_SECRET is a SECRET via `wrangler secret put`.
+  // JWT key (decision 1) = hex(sha1("MASTER_API_HOST:MASTER_API_PORT:APP_GLOBAL_SECRET")).
+  // MASTER_API_HOST + MASTER_API_PORT MUST match the prior Go master so existing
+  // tokens stay valid (set them to the old API_HOST / API_PORT, e.g. "9000").
+  "vars": {
+    "MASTER_API_HOST": "",
+    "MASTER_API_PORT": "9000",
+    "MASTER_API_SCHEME": "https",
+    "APP_COOKIE_NAME": "frp-panel-cookie",
+    "APP_COOKIE_AGE": "86400",
+    "APP_COOKIE_PATH": "/",
+    "APP_COOKIE_DOMAIN": "",
+    "APP_COOKIE_SECURE": "true",
+    "APP_COOKIE_HTTP_ONLY": "true",
+    "APP_ENABLE_REGISTER": "false"
+  }
+}

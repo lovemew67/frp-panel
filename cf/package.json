@@ -1,0 +1,30 @@
+{
+  "name": "frp-panel-master",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "frp-panel Master control plane on Cloudflare Workers (Hono + D1 + Durable Objects)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "gen:proto": "bash scripts/gen-proto.sh",
+    "migrate:local": "wrangler d1 migrations apply frp-panel --local",
+    "migrate:remote": "wrangler d1 migrations apply frp-panel --remote",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@protobuf-ts/runtime": "^2.9.3",
+    "bcryptjs": "^2.4.3",
+    "hono": "^4.6.3",
+    "jose": "^5.9.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250109.0",
+    "@protobuf-ts/plugin": "^2.9.3",
+    "@protobuf-ts/protoc": "^2.11.1",
+    "@types/bcryptjs": "^2.4.6",
+    "typescript": "^5.6.3",
+    "wrangler": "^3.99.0"
+  }
+}

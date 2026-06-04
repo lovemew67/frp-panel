@@ -50,6 +50,10 @@ func newMasterCli(appInstance app.Application) pb.MasterClient {
 	opt := []grpc.DialOption{}
 
 	switch connInfo.Scheme {
+	case conf.DOWS, conf.DOWSS:
+		// Cloudflare Durable Object WebSocket transport — not gRPC at all.
+		logger.Logger(ctx).Infof("use dows (cloudflare DO) rpc")
+		return NewDowsMasterClient(appInstance, connInfo)
 	case conf.GRPC:
 		if appInstance.GetConfig().Client.TLSRpc {
 			logger.Logger(ctx).Infof("use tls rpc")
