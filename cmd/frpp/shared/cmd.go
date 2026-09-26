@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/VaalaCat/frp-panel/biz/common/upgrade"
+	"github.com/VaalaCat/frp-panel/biz/master/tui"
 	"github.com/VaalaCat/frp-panel/conf"
 	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/pb"
@@ -52,6 +53,7 @@ func BuildCommand(fs embed.FS) *cobra.Command {
 		NewMasterCmd(cfg, fs),
 		NewClientCmd(cfg),
 		NewServerCmd(cfg),
+		NewTUICmd(cfg),
 		NewJoinCmd(),
 		NewInstallServiceCmd(),
 		NewUninstallServiceCmd(),
@@ -156,7 +158,7 @@ func NewJoinCmd() *cobra.Command {
 }
 
 func NewMasterCmd(cfg conf.Config, fs embed.FS) *cobra.Command {
-	return &cobra.Command{
+	masterCmd := &cobra.Command{
 		Use:   "master",
 		Short: "run frp-panel manager",
 		Run: func(cmd *cobra.Command, args []string) {
@@ -199,6 +201,9 @@ func NewMasterCmd(cfg conf.Config, fs embed.FS) *cobra.Command {
 			}
 		},
 	}
+
+	masterCmd.AddCommand(NewTUICmd(cfg))
+	return masterCmd
 }
 
 func NewClientCmd(cfg conf.Config) *cobra.Command {
@@ -478,6 +483,51 @@ func NewVersionCmd() *cobra.Command {
 			fmt.Println(conf.GetVersion().String())
 		},
 	}
+}
+
+func NewTUICmd(cfg conf.Config) *cobra.Command {
+	var (
+		apiURL      string
+		username    string
+		password    string
+		token       string
+		autoRefresh int
+	)
+
+	cmd := &cobra.Command{
+		Use:   "tui",
+		Short: "run terminal user interface (TUI) for master site management",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(apiURL) == 0 {
+				if cfg.Master.APIPort != 0 {
+					scheme := cfg.Master.APIScheme
+					if len(scheme) == 0 {
+						scheme = "http"
+					}
+					apiURL = fmt.Sprintf("%s://127.0.0.1:%d", scheme, cfg.Master.APIPort)
+				} else {
+					apiURL = "http://127.0.0.1:9000"
+				}
+			}
+
+			opts := tui.Options{
+				BaseURL:     apiURL,
+				Username:    username,
+				Password:    password,
+				Token:       token,
+				AutoRefresh: time.Duration(autoRefresh) * time.Second,
+			}
+			return tui.Run(opts)
+		},
+	}
+
+	cmd.Flags().StringVar(&apiURL, "api-url", "", "master api url (e.g. http://127.0.0.1:9000)")
+	cmd.Flags().StringVarP(&username, "user", "u", "", "master admin username")
+	cmd.Flags().StringVarP(&password, "password", "p", "", "master admin password")
+	cmd.Flags().StringVarP(&token, "token", "t", "", "master jwt auth token")
+	cmd.Flags().IntVarP(&autoRefresh, "refresh", "r", 5, "auto refresh interval in seconds")
+
+	return cmd
 }
 
 func patchConfig(appInstance app.Application, commonArgs CommonArgs) conf.Config {
